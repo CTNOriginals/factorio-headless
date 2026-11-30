@@ -15,13 +15,23 @@ make build      # build/factorio-headless(.exe)
 make install    # or into your Go bin folder
 ```
 
-To keep it with a mod, add it as a git submodule and build it from there:
+### As a submodule of a mod
+
+To keep it with a mod, add it as a git submodule and build it inside the submodule. The binary stays in the submodule's own `build/` folder, so nothing is added to the mod project:
 
 ```sh
-git submodule add https://github.com/CTNOriginals/factorio-headless.git .factorio-headless-src
-git submodule update --init --recursive .factorio-headless-src
-go build -C .factorio-headless-src -o ../build/factorio-headless .
+git submodule add https://github.com/CTNOriginals/factorio-headless.git .factorio-headless
+git submodule update --init --recursive .factorio-headless
+make -C .factorio-headless build
 ```
+
+Then run it from the mod's root:
+
+```sh
+.factorio-headless/build/factorio-headless test
+```
+
+To skip the build, `go run -C .factorio-headless . test` compiles and runs it in one step, which is only slow the first time. It runs from inside the submodule, so relative paths you pass on the command line, like `--data` or a test file, are read from the submodule's folder. Paths in `.env` and test names without a path work as usual.
 
 ## Setup
 
@@ -159,13 +169,21 @@ Results (test results, rcon answers, `info`, help) go to stdout, everything else
 
 ## Using it from a mod's Makefile
 
-```make
--include .env
-HEADLESS ?= factorio-headless
+With factorio-headless as the `.factorio-headless` submodule:
 
-test-headless: ##@test Run the headless tests
+```make
+HEADLESS := .factorio-headless/build/factorio-headless
+
+.PHONY: headless test-headless
+
+headless: ##@test Build factorio-headless in its submodule
+	$(MAKE) -C .factorio-headless build
+
+test-headless: headless ##@test Run the headless tests
 	$(HEADLESS) test
 ```
+
+The build runs every time, which also picks up an updated submodule. Go caches it, so it only takes a moment when nothing changed. factorio-headless reads the `.env` itself, so the Makefile does not have to pass the settings on.
 
 ## Development
 
