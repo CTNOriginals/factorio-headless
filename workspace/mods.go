@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -144,6 +145,7 @@ func deployProject(mod project.SProject, mods string) error {
 
 	var command = exec.Command(args[0], args[1:]...)
 	command.Dir = mod.Root
+	command.Env = deployEnv()
 	var output, err = command.CombinedOutput()
 	log.Debug(strings.TrimSpace(string(output)))
 	if err != nil {
@@ -162,6 +164,33 @@ func deployProject(mod project.SProject, mods string) error {
 	}
 
 	return nil
+}
+
+// deployEnv returns the environment of the deploy command.
+//
+// NOTE: A deploy command like make usually needs a unix shell. On windows that is often only there as part of Git
+// for Windows, whose tools are not on the PATH outside of Git Bash, so they are added when no sh is found.
+func deployEnv() []string {
+	var env = os.Environ()
+	if runtime.GOOS != "windows" {
+		return env
+	}
+	if _, err := exec.LookPath("sh"); err == nil {
+		return env
+	}
+
+	var git, err = exec.LookPath("git")
+	if err != nil {
+		return env
+	}
+	// git.exe is in Git/cmd or Git/bin, the tools are in Git/usr/bin
+	var tools = filepath.Join(filepath.Dir(filepath.Dir(git)), "usr", "bin")
+	if _, err := os.Stat(filepath.Join(tools, "sh.exe")); err != nil {
+		return env
+	}
+
+	log.Debugf("adding %s to the PATH of the deploy command for its shell", tools)
+	return append(env, "PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 // copyProject copies the mod's source folder, without the files and folders that start with a dot.
