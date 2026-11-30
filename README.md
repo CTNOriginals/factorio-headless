@@ -169,21 +169,24 @@ Results (test results, rcon answers, `info`, help) go to stdout, everything else
 
 ## Using it from a mod's Makefile
 
-With factorio-headless as the `.factorio-headless` submodule:
+With factorio-headless as the `.factorio-headless` submodule, one target passes any command on to it, through the submodule's own `make run`:
 
 ```make
-HEADLESS := .factorio-headless/build/factorio-headless
+.PHONY: headless
 
-.PHONY: headless test-headless
-
-headless: ##@test Build factorio-headless in its submodule
-	$(MAKE) -C .factorio-headless build
-
-test-headless: headless ##@test Run the headless tests
-	$(HEADLESS) test
+headless: ##@test Run factorio-headless, pass the command with args="test floor"
+	$(MAKE) -C .factorio-headless run args="$(args)"
 ```
 
-The build runs every time, which also picks up an updated submodule. Go caches it, so it only takes a moment when nothing changed. factorio-headless reads the `.env` itself, so the Makefile does not have to pass the settings on.
+```sh
+make headless args="test"
+make headless args="test floor --without space-age"
+make headless args="server"
+```
+
+This compiles and runs it from source, so there is nothing to build first, and an updated submodule is picked up right away. Go caches the build, so only the first run is slow.
+
+It runs from inside the submodule, like `go run -C` above: relative paths in `args` are read from the submodule's folder, while the mod is still found from there and paths in `.env` work as usual. factorio-headless reads the `.env` itself, so the Makefile does not have to pass the settings on.
 
 ## Development
 
