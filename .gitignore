@@ -1,0 +1,5 @@
+build/
+tmp/
+
+# The working folder factorio-headless makes when it is run on itself
+.factorio-headless/
