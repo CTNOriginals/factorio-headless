@@ -2,11 +2,7 @@
 // with --verbose, and colors only when the output is a terminal.
 package logging
 
-import (
-	"os"
-
-	"codeberg.org/CTNOriginals/clogger"
-)
+import "codeberg.org/CTNOriginals/clogger"
 
 // Verbose turns on the debug messages.
 var Verbose = false
@@ -33,14 +29,20 @@ func New(name string) clogger.SClog {
 	return base.Clone(clogger.SClog{Name: name})
 }
 
-// Fatalf prints the error and exits with code 1. Unlike clogger's Fatal it prints no stack trace, since the error is
-// meant for the user and not a bug.
-func Fatalf(format string, args ...any) {
-	errors.Errorf(format, args...)
-	os.Exit(1)
+// SExit stops the command that is running with an exit code. cli.Run recovers it, so in the shell only the command
+// ends and not the program.
+type SExit struct {
+	Code int
 }
 
-// Check exits with the error when there is one.
+// Fatalf prints the error and stops the command with code 1. Unlike clogger's Fatal it prints no stack trace, since
+// the error is meant for the user and not a bug.
+func Fatalf(format string, args ...any) {
+	errors.Errorf(format, args...)
+	panic(SExit{Code: 1})
+}
+
+// Check stops the command with the error when there is one.
 func Check(err error) {
 	if err != nil {
 		Fatalf("%s", err.Error())

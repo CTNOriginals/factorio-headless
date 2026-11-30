@@ -35,8 +35,13 @@ const (
 // Run runs the command that the arguments name, from the commands in the order of the help, and returns the exit code.
 func Run(arguments []string, commands ...*Definition) int {
 	var root = &Definition{Name: Program, Description: []string{About}, Options: commands}
-	root.Options = append(root.Options, helpDefinition(root), versionDefinition())
+	root.Options = append(root.Options, shellDefinition(root), helpDefinition(root), versionDefinition())
 
+	return dispatch(root, arguments)
+}
+
+// dispatch runs the command of root that the arguments name.
+func dispatch(root *Definition, arguments []string) int {
 	// The words that name commands are taken off the front until one is not a subcommand
 	var definition = root
 	var path []string
@@ -52,7 +57,7 @@ func Run(arguments []string, commands ...*Definition) int {
 
 	if definition == root && len(arguments) > 0 && arguments[0] == "--version" {
 		arguments[0] = "version"
-		return Run(arguments, commands...)
+		return dispatch(root, arguments)
 	}
 	if definition == root {
 		if len(arguments) > 0 && !isHelpFlag(arguments[0]) {
@@ -87,6 +92,23 @@ func Run(arguments []string, commands ...*Definition) int {
 		fmt.Fprintf(os.Stderr, "usage: %s\n", definition.usage(path))
 		return ExitUsage
 	}
+
+	return execute(definition, args)
+}
+
+// execute runs the command and returns its exit code, also when it stopped early through logging.Check.
+func execute(definition *Definition, args []string) (code int) {
+	defer func() {
+		var recovered = recover()
+		if recovered == nil {
+			return
+		}
+		if exit, ok := recovered.(logging.SExit); ok {
+			code = exit.Code
+			return
+		}
+		panic(recovered)
+	}()
 
 	return definition.Execute(args)
 }
