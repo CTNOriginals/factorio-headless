@@ -18,15 +18,23 @@ Place code by what it needs to know.
 | `runner`      | Starting Factorio for a test or smoke run and reading the result                           |
 | `rcon`        | The RCON client                                                                            |
 | `save`        | Rewriting the scripts in a save                                                            |
-| `clog`        | Output                                                                                     |
+| `logging`     | Sets up [clogger](https://codeberg.org/CTNOriginals/clogger) for the program, and colors through [colorizer](https://codeberg.org/CTNOriginals/colorizer) |
 
-Dependencies run one way: `commands -> runner -> settings -> workspace, project, factorio -> modinfo`. `cli` and `clog` are used from anywhere and use nothing of the rest. A package never imports one that sits above it.
+Dependencies run one way: `commands -> runner -> settings -> workspace, project, factorio -> modinfo`. `cli` and `logging` are used from anywhere and use nothing of the rest. A package never imports one that sits above it.
 
 Nothing is specific to one mod or one machine. Paths come from the settings, never from where the binary is.
 
+## Dependencies
+
+Only modules by CTNOriginals are used, like clogger and colorizer. Use one of those instead of writing the same thing again. Any other dependency is agreed on first.
+
+## Logging
+
+Every package that logs makes its own logger: `var clog = logging.New("packagename")`. What the user reads goes through `Message`, details through `Debug`, which only shows with `--verbose`.
+
 ## Errors
 
-Library packages return errors and never exit. Commands report them with `log.Check(err)`, which exits with code 1. Errors are made with `errors.New` or `fmt.Errorf` and say what to do about them where that is known.
+Library packages return errors and never exit. Commands report them with `logging.Check(err)`, which exits with code 1. Errors are made with `errors.New` or `fmt.Errorf` and say what to do about them where that is known.
 
 ## Type prefixes
 

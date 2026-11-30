@@ -7,12 +7,12 @@ import (
 	"strings"
 
 	"factorio-headless/cli"
-	"factorio-headless/clog"
+	"factorio-headless/logging"
 	"factorio-headless/save"
 	"factorio-headless/settings"
 )
 
-var log = clog.New("upgrade")
+var clog = logging.New("upgrade")
 
 type SOptions struct {
 	Scenario string
@@ -47,25 +47,25 @@ func init() {
 
 func execute(args []string) int {
 	var loaded, err = settings.LoadProject()
-	log.Check(err)
+	logging.Check(err)
 
 	var mod = loaded.Project
 	var scenario, scenarioErr = mod.Scenario(options.Scenario)
-	log.Check(scenarioErr)
+	logging.Check(scenarioErr)
 
 	var owner, name, _ = strings.Cut(scenario, "/")
 	if owner != mod.Name() || !slices.Contains(mod.Scenarios(), name) {
-		log.Fatalf("%s is not a scenario of %s, pick one of its own with --scenario", scenario, mod.Name())
+		logging.Fatalf("%s is not a scenario of %s, pick one of its own with --scenario", scenario, mod.Name())
 	}
 
-	log.Check(save.Upgrade(save.SUpgrade{
+	logging.Check(save.Upgrade(save.SUpgrade{
 		From:     args[0],
 		To:       args[1],
 		Scenario: filepath.Join(mod.Source, "scenarios", name),
 		ModName:  mod.Name(),
 		Force:    options.Force,
 	}))
-	log.Infof("Wrote %s with the scripts of %s, %s is unchanged", args[1], scenario, args[0])
+	clog.Messagef("Wrote %s with the scripts of %s, %s is unchanged", args[1], scenario, args[0])
 
 	return cli.ExitOk
 }

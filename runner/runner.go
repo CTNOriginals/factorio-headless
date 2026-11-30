@@ -16,12 +16,12 @@ import (
 	"time"
 	"unicode"
 
-	"factorio-headless/clog"
 	"factorio-headless/harness"
+	"factorio-headless/logging"
 	"factorio-headless/settings"
 )
 
-var log = clog.New("runner")
+var clog = logging.New("runner")
 
 // SRunner runs Factorio headless on a scenario, with the mods folder that is already built.
 type SRunner struct {
@@ -94,11 +94,11 @@ func (this SRunner) launch(name string) SResult {
 	var output bytes.Buffer
 	var command = this.Settings.Factorio.Command(ctx, args...)
 	command.Stdout = &output
-	if clog.Verbose {
+	if logging.Verbose {
 		command.Stdout = io.MultiWriter(&output, os.Stdout)
 	}
 	command.Stderr = command.Stdout
-	log.Debugf("%s %s", command.Path, strings.Join(args, " "))
+	clog.Debugf("%s %s", command.Path, strings.Join(args, " "))
 
 	var start = time.Now()
 	var err = command.Run()

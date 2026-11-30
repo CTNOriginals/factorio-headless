@@ -11,13 +11,13 @@ import (
 	"sort"
 	"strings"
 
-	"factorio-headless/clog"
 	"factorio-headless/factorio"
+	"factorio-headless/logging"
 	"factorio-headless/modinfo"
 	"factorio-headless/project"
 )
 
-var log = clog.New("mods")
+var clog = logging.New("mods")
 
 // SModBuild says how the mods folder of a run is put together.
 type SModBuild struct {
@@ -120,7 +120,7 @@ func copySourceMods(source string, mods string, projectName string) error {
 			// NOTE: Factorio refuses to start with a mod folder named other than name or name_version, like a backup copy
 			var info, _ = modinfo.Read(from)
 			if !modinfo.ValidFolderName(entry.Name(), info) {
-				log.Warnf("skipped the mod folder %s, its name does not match its info.json", from)
+				clog.Infof("skipped the mod folder %s, its name does not match its info.json", from)
 				continue
 			}
 			err = os.CopyFS(to, os.DirFS(from))
@@ -141,13 +141,13 @@ func deployProject(mod project.SProject, mods string) error {
 		args[i] = strings.ReplaceAll(arg, "{project}", filepath.ToSlash(mod.Root))
 	}
 
-	log.Infof("Deploying %s with: %s", mod.Name(), strings.Join(args, " "))
+	clog.Messagef("Deploying %s with: %s", mod.Name(), strings.Join(args, " "))
 
 	var command = exec.Command(args[0], args[1:]...)
 	command.Dir = mod.Root
 	command.Env = deployEnv()
 	var output, err = command.CombinedOutput()
-	log.Debug(strings.TrimSpace(string(output)))
+	clog.Debug(strings.TrimSpace(string(output)))
 	if err != nil {
 		return fmt.Errorf("the deploy command failed: %v\n%s", err, output)
 	}
@@ -189,7 +189,7 @@ func deployEnv() []string {
 		return env
 	}
 
-	log.Debugf("adding %s to the PATH of the deploy command for its shell", tools)
+	clog.Debugf("adding %s to the PATH of the deploy command for its shell", tools)
 	return append(env, "PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
@@ -200,7 +200,7 @@ func copyProject(mod project.SProject, mods string) error {
 			mod.Info.Version, filepath.Join(mod.Source, "info.json"), project.ConfigFile)
 	}
 
-	log.Infof("Copying %s %s from %s", mod.Name(), mod.Info.Version, mod.Source)
+	clog.Messagef("Copying %s %s from %s", mod.Name(), mod.Info.Version, mod.Source)
 
 	var target = filepath.Join(mods, mod.Name())
 	var source = os.DirFS(mod.Source)

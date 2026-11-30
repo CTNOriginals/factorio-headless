@@ -4,7 +4,7 @@ import (
 	"flag"
 
 	"factorio-headless/cli"
-	"factorio-headless/clog"
+	"factorio-headless/logging"
 	"factorio-headless/runner"
 	"factorio-headless/settings"
 )
@@ -29,18 +29,18 @@ func init() {
 
 func executeSmoke(args []string) int {
 	var loaded, err = settings.Load()
-	log.Check(err)
+	logging.Check(err)
 
 	var run = NewRunner(loaded)
-	log.Check(runner.Prepare(loaded))
+	logging.Check(runner.Prepare(loaded))
 
-	log.Infof("Running %s for %d ticks with Factorio %s", run.Scenario, run.Ticks, loaded.Factorio.Version)
+	clog.Messagef("Running %s for %d ticks with Factorio %s", run.Scenario, run.Ticks, loaded.Factorio.Version)
 	var result = run.Smoke()
 	report(result)
 
 	if !result.Passed {
 		return cli.ExitFail
 	}
-	log.Info(clog.Green("PASSED"))
+	clog.Message(logging.Green("PASSED"))
 	return cli.ExitOk
 }

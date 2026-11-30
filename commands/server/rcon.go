@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"factorio-headless/cli"
+	"factorio-headless/logging"
 	"factorio-headless/settings"
 )
 
@@ -50,12 +51,12 @@ func init() {
 
 func executeRcon(args []string) int {
 	var client, err = connect()
-	log.Check(err)
+	logging.Check(err)
 	defer client.Close()
 
 	if raw {
 		var answer, commandErr = client.Command(args[0])
-		log.Check(commandErr)
+		logging.Check(commandErr)
 		printAnswer(answer)
 		return cli.ExitOk
 	}
@@ -63,10 +64,10 @@ func executeRcon(args []string) int {
 	// NOTE: A game with achievements answers its first Lua command with a warning and does not run it,
 	// so an empty one goes first
 	var _, warmupErr = client.Command("/silent-command do end")
-	log.Check(warmupErr)
+	logging.Check(warmupErr)
 
 	var answer, commandErr = client.Command("/silent-command " + args[0])
-	log.Check(commandErr)
+	logging.Check(commandErr)
 	printAnswer(answer)
 
 	return cli.ExitOk
@@ -84,11 +85,11 @@ func printAnswer(answer string) {
 
 func executeStop(args []string) int {
 	var client, err = connect()
-	log.Check(err)
+	logging.Check(err)
 	defer client.Close()
 
-	log.Check(client.Send("/quit"))
-	log.Info("Asked the server to quit")
+	logging.Check(client.Send("/quit"))
+	clog.Message("Asked the server to quit")
 
 	return cli.ExitOk
 }

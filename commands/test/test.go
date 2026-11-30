@@ -10,14 +10,14 @@ import (
 	"time"
 
 	"factorio-headless/cli"
-	"factorio-headless/clog"
 	"factorio-headless/harness"
+	"factorio-headless/logging"
 	"factorio-headless/project"
 	"factorio-headless/runner"
 	"factorio-headless/settings"
 )
 
-var log = clog.New("test")
+var clog = logging.New("test")
 
 // SOptions are the flags of the commands that run a scenario.
 type SOptions struct {
@@ -42,7 +42,7 @@ func RunFlags(flags *flag.FlagSet, ticksUsage string) {
 func NewRunner(loaded settings.SSettings) runner.SRunner {
 	var config = loaded.Project.Config
 	var scenario, err = loaded.Project.Scenario(options.Scenario)
-	log.Check(err)
+	logging.Check(err)
 
 	var ticks = firstSet(options.Ticks, config.Ticks, 600)
 	var timeout = firstSet(options.Timeout, config.Timeout, 300)
@@ -92,15 +92,15 @@ func init() {
 
 func execute(args []string) int {
 	var loaded, err = settings.Load()
-	log.Check(err)
+	logging.Check(err)
 
 	var tests, findErr = findTests(loaded.Project, args)
-	log.Check(findErr)
+	logging.Check(findErr)
 
 	var run = NewRunner(loaded)
-	log.Check(runner.Prepare(loaded, harness.ModName))
+	logging.Check(runner.Prepare(loaded, harness.ModName))
 
-	log.Infof("Running %d test(s) on %s with Factorio %s", len(tests), run.Scenario, loaded.Factorio.Version)
+	clog.Messagef("Running %d test(s) on %s with Factorio %s", len(tests), run.Scenario, loaded.Factorio.Version)
 
 	var failed []string
 	for _, test := range tests {
@@ -111,32 +111,32 @@ func execute(args []string) int {
 		}
 	}
 
-	log.Info("")
+	clog.Message("")
 	if len(failed) > 0 {
-		log.Infof("%s: %d of %d failed (%s)", clog.Red("FAILED"), len(failed), len(tests), strings.Join(failed, ", "))
+		clog.Messagef("%s: %d of %d failed (%s)", logging.Red("FAILED"), len(failed), len(tests), strings.Join(failed, ", "))
 		return cli.ExitFail
 	}
 
-	log.Infof("%s: all %d passed", clog.Green("PASSED"), len(tests))
+	clog.Messagef("%s: all %d passed", logging.Green("PASSED"), len(tests))
 	return cli.ExitOk
 }
 
 func report(result runner.SResult) {
 	var duration = result.Duration.Round(100 * time.Millisecond)
 	if result.Passed {
-		log.Infof("%s %s %s", clog.Green("PASS"), result.Name, clog.Dim(duration.String()))
+		clog.Messagef("%s %s %s", logging.Green("PASS"), result.Name, logging.Dim(duration.String()))
 		return
 	}
 
-	log.Infof("%s %s %s", clog.Red("FAIL"), result.Name, clog.Dim(duration.String()))
-	log.Infof("     %s", result.Message)
-	if !clog.Verbose {
+	clog.Messagef("%s %s %s", logging.Red("FAIL"), result.Name, logging.Dim(duration.String()))
+	clog.Messagef("     %s", result.Message)
+	if !logging.Verbose {
 		for _, line := range result.Problems() {
-			log.Infof("     %s", clog.Dim(strings.TrimSpace(line)))
+			clog.Messagef("     %s", logging.Dim(strings.TrimSpace(line)))
 		}
 	}
 	if result.OutputFile != "" {
-		log.Infof("     output: %s", result.OutputFile)
+		clog.Messagef("     output: %s", result.OutputFile)
 	}
 }
 

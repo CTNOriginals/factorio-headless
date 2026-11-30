@@ -6,7 +6,7 @@ Nothing is ever copied into the project. You pass in where Factorio is and a wor
 
 ## Installation
 
-You need [Go](https://go.dev/dl/) 1.25 or newer.
+You need [Go](https://go.dev/dl/) 1.27.1 or newer.
 
 ```sh
 git clone --recurse-submodules <this repository>

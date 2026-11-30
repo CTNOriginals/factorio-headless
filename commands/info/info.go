@@ -7,12 +7,12 @@ import (
 	"text/tabwriter"
 
 	"factorio-headless/cli"
-	"factorio-headless/clog"
+	"factorio-headless/logging"
 	"factorio-headless/project"
 	"factorio-headless/settings"
 )
 
-var log = clog.New("info")
+var clog = logging.New("info")
 
 var def = cli.SCommand{
 	Name:    "info",
@@ -32,7 +32,7 @@ func init() {
 
 func execute(args []string) int {
 	var loaded, err = settings.LoadProject()
-	log.Check(err)
+	logging.Check(err)
 
 	var mod = loaded.Project
 	var table = tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
@@ -53,7 +53,7 @@ func execute(args []string) int {
 
 	var full, loadErr = settings.Load()
 	if loadErr != nil {
-		row("factorio", clog.Red(loadErr.Error()))
+		row("factorio", logging.Red(loadErr.Error()))
 		table.Flush()
 		return cli.ExitFail
 	}

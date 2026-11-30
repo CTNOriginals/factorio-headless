@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"factorio-headless/clog"
+	"factorio-headless/logging"
 )
 
-var log = clog.New("cli")
+var clog = logging.New("cli")
 
 // Program is the name the program is called by in the help.
 const Program = "factorio-headless"
@@ -44,7 +44,7 @@ func Run(arguments []string) int {
 
 	var command = List.Find(name)
 	if command == nil {
-		log.Errorf("unknown command %q, run %s help to see the commands", name, Program)
+		clog.Errorf("unknown command %q, run %s help to see the commands", name, Program)
 		return ExitUsage
 	}
 
@@ -54,7 +54,7 @@ func Run(arguments []string) int {
 		return ExitOk
 	}
 	if err != nil {
-		log.Error(err.Error())
+		clog.Error(err.Error())
 		fmt.Fprintf(os.Stderr, "usage: %s\n", command.Usage())
 		return ExitUsage
 	}
@@ -117,7 +117,7 @@ func runHelp(arguments []string) int {
 
 	var command = List.Find(arguments[0])
 	if command == nil {
-		log.Errorf("unknown command %q", arguments[0])
+		clog.Errorf("unknown command %q", arguments[0])
 		return ExitUsage
 	}
 

@@ -13,13 +13,13 @@ import (
 	"path/filepath"
 
 	"factorio-headless/cli"
-	"factorio-headless/clog"
+	"factorio-headless/logging"
 	"factorio-headless/project"
 	"factorio-headless/runner"
 	"factorio-headless/settings"
 )
 
-var log = clog.New("server")
+var clog = logging.New("server")
 
 type SOptions struct {
 	Scenario string
@@ -57,28 +57,28 @@ func init() {
 
 func execute(args []string) int {
 	var loaded, err = settings.Load()
-	log.Check(err)
+	logging.Check(err)
 
 	var load []string
 	if options.Save != "" {
 		var save, absErr = filepath.Abs(options.Save)
-		log.Check(absErr)
+		logging.Check(absErr)
 		load = []string{"--start-server", save}
 	} else {
 		var scenario, scenarioErr = loaded.Project.Scenario(options.Scenario)
-		log.Check(scenarioErr)
+		logging.Check(scenarioErr)
 		load = []string{"--start-server-load-scenario", scenario}
 	}
 
-	log.Check(runner.Prepare(loaded))
+	logging.Check(runner.Prepare(loaded))
 
 	var workspace = loaded.Workspace
 	var state = SState{
 		Address:  fmt.Sprintf("127.0.0.1:%d", options.RconPort),
 		Password: newPassword(),
 	}
-	log.Check(writeServerSettings(workspace.ServerSettings(), loaded.Project.Name()))
-	log.Check(writeState(workspace.ServerState(), state))
+	logging.Check(writeServerSettings(workspace.ServerSettings(), loaded.Project.Name()))
+	logging.Check(writeState(workspace.ServerState(), state))
 	defer os.Remove(workspace.ServerState())
 
 	var serverArgs = append(load,
@@ -88,7 +88,7 @@ func execute(args []string) int {
 		"--rcon-password", state.Password,
 	)
 
-	log.Infof("Starting the server with Factorio %s, RCON on %s", loaded.Factorio.Version, state.Address)
+	clog.Messagef("Starting the server with Factorio %s, RCON on %s", loaded.Factorio.Version, state.Address)
 
 	var server = loaded.Factorio.Command(context.Background(), workspace.FactorioArgs(serverArgs...)...)
 	server.Stdin = os.Stdin
@@ -100,7 +100,7 @@ func execute(args []string) int {
 	if errors.As(err, &exitError) {
 		return exitError.ExitCode()
 	}
-	log.Check(err)
+	logging.Check(err)
 
 	return cli.ExitOk
 }
@@ -108,7 +108,7 @@ func execute(args []string) int {
 func newPassword() string {
 	var secret = make([]byte, 16)
 	var _, err = rand.Read(secret)
-	log.Check(err)
+	logging.Check(err)
 
 	return hex.EncodeToString(secret)
 }

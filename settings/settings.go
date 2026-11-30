@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"factorio-headless/clog"
 	"factorio-headless/factorio"
+	"factorio-headless/logging"
 	"factorio-headless/project"
 	"factorio-headless/workspace"
 )
@@ -33,6 +33,8 @@ type SOptions struct {
 	Data       string
 }
 
+var clog = logging.New("settings")
+
 // Options is filled in by the flags that Flags adds.
 var Options SOptions
 
@@ -48,7 +50,7 @@ func Flags(flags *flag.FlagSet) {
 		"the mods `folder` to copy the other mods from (env "+EnvMods+", default: mods in the Factorio folder)")
 	flags.StringVar(&Options.Data, "data", "",
 		"the working `folder` outside the project that Factorio writes to and the mods are copied to (env "+EnvData+", required)")
-	flags.BoolVar(&clog.Verbose, "verbose", false, "print all of Factorio's output and what factorio-headless does")
+	flags.BoolVar(&logging.Verbose, "verbose", false, "print all of Factorio's output and what factorio-headless does")
 }
 
 // SSettings is everything a command works with.
@@ -133,7 +135,7 @@ func LoadProject() (SSettings, error) {
 	}
 	loaded.Workspace = workspace.New(data)
 
-	clog.New("settings").Debugf("project %s in %s, working folder %s", found.Name(), found.Root, data)
+	clog.Debugf("project %s in %s, working folder %s", found.Name(), found.Root, data)
 	return loaded, nil
 }
 
@@ -176,6 +178,6 @@ func Load() (SSettings, error) {
 		return loaded, fmt.Errorf("the mods folder to copy from is the working folder's own %s", loaded.ModsSource)
 	}
 
-	clog.New("settings").Debugf("factorio %s at %s, mods from %q", loaded.Factorio.Version, loaded.Factorio.Executable, loaded.ModsSource)
+	clog.Debugf("factorio %s at %s, mods from %q", loaded.Factorio.Version, loaded.Factorio.Executable, loaded.ModsSource)
 	return loaded, nil
 }
