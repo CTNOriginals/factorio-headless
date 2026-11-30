@@ -47,12 +47,6 @@ func (this SWorkspace) Prepare(instance factorio.SInstance) error {
 		return err
 	}
 
-	// NOTE: This keeps a project's working folder out of its own git status without a change to its .gitignore
-	err = writeIfMissing(filepath.Join(this.Dir, ".gitignore"), "*\n")
-	if err != nil {
-		return err
-	}
-
 	var config strings.Builder
 	config.WriteString("; Written by factorio-headless on every run\n")
 	config.WriteString("[path]\n")
@@ -67,12 +61,4 @@ func (this SWorkspace) Prepare(instance factorio.SInstance) error {
 // FactorioArgs returns the arguments that make Factorio use the working folder, followed by args.
 func (this SWorkspace) FactorioArgs(args ...string) []string {
 	return append([]string{"--config", this.Config(), "--mod-directory", this.Mods()}, args...)
-}
-
-func writeIfMissing(path string, content string) error {
-	if _, err := os.Stat(path); err == nil {
-		return nil
-	}
-
-	return os.WriteFile(path, []byte(content), 0o644)
 }

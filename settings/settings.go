@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"factorio-headless/clog"
 	"factorio-headless/factorio"
@@ -22,9 +23,6 @@ const (
 	EnvMods       = "FACTORIO_MOD_DIR"
 	EnvData       = "FACTORIO_HEADLESS_DATA"
 )
-
-// DefaultData is the working folder in the project root when no other is set.
-const DefaultData = ".factorio-headless"
 
 // SOptions are the flags of the settings.
 type SOptions struct {
@@ -49,7 +47,7 @@ func Flags(flags *flag.FlagSet) {
 	flags.StringVar(&Options.Mods, "mods", "",
 		"the mods `folder` to copy the other mods from (env "+EnvMods+", default: mods in the Factorio folder)")
 	flags.StringVar(&Options.Data, "data", "",
-		"the working `folder` everything is written to (env "+EnvData+", default: "+DefaultData+" in the project)")
+		"the working `folder` outside the project that Factorio writes to and the mods are copied to (env "+EnvData+", required)")
 	flags.BoolVar(&clog.Verbose, "verbose", false, "print all of Factorio's output and what factorio-headless does")
 }
 
@@ -83,6 +81,16 @@ func (this SSettings) lookup(flagValue string, name string) string {
 	return ""
 }
 
+// isInside reports whether path is dir or a folder in it.
+func isInside(dir string, path string) bool {
+	var relative, err = filepath.Rel(dir, path)
+	if err != nil {
+		return false
+	}
+
+	return relative == "." || (relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)))
+}
+
 func absolute(path string) string {
 	var result, err = filepath.Abs(path)
 	if err != nil {
@@ -112,9 +120,16 @@ func LoadProject() (SSettings, error) {
 		return loaded, err
 	}
 
+	// NOTE: The working folder holds copies of the install's mods and everything Factorio writes, so it is never
+	// made up: it has to be passed in, and it may not be in the project
 	var data = loaded.lookup(Options.Data, EnvData)
 	if data == "" {
-		data = filepath.Join(found.Root, DefaultData)
+		return loaded, fmt.Errorf("the working folder is not set: pass --data, set %s, or put %s=... in %s. "+
+			"It has to be a folder outside the project, like one next to the Factorio install",
+			EnvData, EnvData, filepath.Join(found.Root, ".env"))
+	}
+	if isInside(found.Root, data) {
+		return loaded, fmt.Errorf("the working folder %s is inside the project %s, it has to be outside of it", data, found.Root)
 	}
 	loaded.Workspace = workspace.New(data)
 

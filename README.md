@@ -2,7 +2,7 @@
 
 factorio-headless runs a Factorio mod headless from inside its project. It runs the mod's Lua tests, each in a new game of its scenario, and it starts a local server that you can send Lua to over RCON.
 
-You point it at a Factorio install, and it never writes there. Everything Factorio writes (its config, log, saves and the mods folder it runs with) goes to a working folder in the project, `.factorio-headless/`. Your own game, saves and mod settings stay as they are.
+Nothing is ever copied into the project. You pass in where Factorio is and a working folder outside the project, and everything Factorio needs or writes (its config, log, saves and the mods folder it runs with) lives there. The install itself is only read, and your own game, saves and mod settings stay as they are.
 
 ## Installation
 
@@ -32,14 +32,17 @@ factorio-headless needs to know where Factorio is. Each setting comes from its f
 | `--factorio-exe` | `FACTORIO_EXE`           | The executable, when it is not in the Factorio folder                                    |
 | `--mods`         | `FACTORIO_MOD_DIR`       | The mods folder to copy the other mods from. By default the `mods` folder of the Factorio folder, if it has one |
 | `--project`      | `FACTORIO_PROJECT`       | The mod. By default the current folder or a folder above it                              |
-| `--data`         | `FACTORIO_HEADLESS_DATA` | The working folder. By default `.factorio-headless` in the project                        |
+| `--data`         | `FACTORIO_HEADLESS_DATA` | The working folder, required. It has to be outside the project, like a folder next to the Factorio install |
 
-A standalone (zip) install only needs `FACTORIO_DIR`:
+A standalone (zip) install needs `FACTORIO_DIR` and a working folder:
 
 ```sh
 # .env in the mod project
 FACTORIO_DIR=C:/games/factorio
+FACTORIO_HEADLESS_DATA=C:/games/factorio-headless/my-mod
 ```
+
+The working folder is refused when it is inside the project, so no copies of mods or game files can end up in it.
 
 For a Steam install, set `FACTORIO_EXE` to the executable in the Steam library, and `FACTORIO_MOD_DIR` to the mods folder you want to copy from. factorio-headless does not look in the user data folder (`%APPDATA%\Factorio`, `~/.factorio`) unless you point it there.
 
@@ -73,7 +76,7 @@ The settings that are the same for everyone who works on a mod go into `factorio
 
 ### The mods folder
 
-Every run rebuilds `.factorio-headless/mods`:
+Every run rebuilds the `mods` folder of the working folder:
 
 1. The mods, `mod-list.json` and `mod-settings.dat` are copied from the mods folder to copy from, leaving out the mod's own copies.
 2. The mod is put in from its working tree. Without `deploy` its folder is copied, leaving out what starts with a dot. With `deploy`, the command is run in the project root, with `{mods}` replaced by the mods folder and `{project}` by the project root. Use it for a mod that has to be built first, like one that fills in its version.
@@ -112,7 +115,7 @@ factorio-headless test floor inputs.lua   # by name or path
 factorio-headless test --without space-age,quality
 ```
 
-Each test gets a new game. The result of every test is printed, and the full output of each run is kept in `.factorio-headless/logs/`. The command exits with 1 when a test failed.
+Each test gets a new game. The result of every test is printed, and the full output of each run is kept in `logs/` of the working folder. The command exits with 1 when a test failed.
 
 `factorio-headless smoke` loads the scenario and runs it for the ticks, without test files. It passes when Factorio does not fail.
 
