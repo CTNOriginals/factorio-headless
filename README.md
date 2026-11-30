@@ -9,7 +9,7 @@ Nothing is ever copied into the project. You pass in where Factorio is and a wor
 You need [Go](https://go.dev/dl/) 1.27.1 or newer.
 
 ```sh
-git clone --recurse-submodules <this repository>
+git clone --recurse-submodules https://github.com/CTNOriginals/factorio-headless.git
 cd factorio-headless
 make build      # build/factorio-headless(.exe)
 make install    # or into your Go bin folder
@@ -18,7 +18,8 @@ make install    # or into your Go bin folder
 To keep it with a mod, add it as a git submodule and build it from there:
 
 ```sh
-git submodule add <this repository> .factorio-headless-src
+git submodule add https://github.com/CTNOriginals/factorio-headless.git .factorio-headless-src
+git submodule update --init --recursive .factorio-headless-src
 go build -C .factorio-headless-src -o ../build/factorio-headless .
 ```
 
@@ -175,7 +176,9 @@ make test     # go tests
 make vet
 ```
 
-The `.make` folder is the [.make](https://github.com/CTNOriginals/.make) submodule. See [CONVENTIONS.md](CONVENTIONS.md) for how the code is written.
+The `.make` folder is the [.make](https://github.com/CTNOriginals/.make) submodule. See [CONVENTIONS.md](CONVENTIONS.md) for how the code is written, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+Issues and the source are on [GitHub](https://github.com/CTNOriginals/factorio-headless).
 
 ## License
 
