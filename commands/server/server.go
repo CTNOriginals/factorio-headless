@@ -37,6 +37,8 @@ var Server = cli.Definition{
 		"",
 		"The server only listens on 127.0.0.1, is not listed anywhere and does not pause without players.",
 		"Talk to it with server rcon and quit it with server stop or Ctrl+C.",
+		"In the shell it runs in the background, with its output in server.log in the working folder,",
+		"and it is stopped when the shell ends.",
 	},
 	MaxArgs: 0,
 	Flags: func(flags *flag.FlagSet) {
@@ -53,6 +55,12 @@ var Server = cli.Definition{
 }
 
 func execute(args []string) int {
+	// NOTE: Checked first, since building the mods folder fails while the running server uses it
+	if isRunning() {
+		clog.Error("the server of this shell is still running, stop it with server stop first")
+		return cli.ExitFail
+	}
+
 	var loaded, err = settings.Load()
 	logging.Check(err)
 
@@ -76,7 +84,6 @@ func execute(args []string) int {
 	}
 	logging.Check(writeServerSettings(workspace.ServerSettings(), loaded.Project.Name()))
 	logging.Check(writeState(workspace.ServerState(), state))
-	defer os.Remove(workspace.ServerState())
 
 	var serverArgs = append(load,
 		"--server-settings", workspace.ServerSettings(),
@@ -88,6 +95,11 @@ func execute(args []string) int {
 	clog.Messagef("Starting the server with Factorio %s, RCON on %s", loaded.Factorio.Version, state.Address)
 
 	var server = loaded.Factorio.Command(context.Background(), workspace.FactorioArgs(serverArgs...)...)
+	if cli.Interactive {
+		return startInBackground(server, workspace)
+	}
+	defer os.Remove(workspace.ServerState())
+
 	server.Stdin = os.Stdin
 	server.Stdout = os.Stdout
 	server.Stderr = os.Stderr
