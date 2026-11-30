@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `shell` gives a prompt to type commands at, one after another. A failing
+  command does not end it.
+- In the shell, `server` runs in the background and is stopped when the shell
+  ends.
+
+### Changed
+
+- `test`, `smoke` and `server` refuse to run while a server is running in the
+  working folder, instead of failing halfway through rebuilding its mods.
+- The Makefile example in the README opens the shell instead of passing the
+  command in `args`.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

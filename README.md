@@ -161,32 +161,43 @@ It never overwrites a file, and it refuses a save whose `control.lua` does not m
 | `server rcon` | Run Lua on the running server                                  |
 | `server stop` | Quit the running server                                        |
 | `upgrade` | Write a copy of a save with the scripts of the mod's scenario        |
+| `shell`   | Type commands at a prompt, one after another                         |
 | `info`    | Show the project, install and folders the other commands would use   |
 
 Put `help` after a command for its description, subcommands and flags, like `factorio-headless server help`. `--help` works anywhere, and `factorio-headless help server rcon` works too. `--verbose` prints all of Factorio's output.
 
 Results (test results, rcon answers, `info`, help) go to stdout, everything else (progress, errors, debug output) to stderr, so `factorio-headless server rcon "..." > answer.txt` only captures the answer.
 
+## The shell
+
+`factorio-headless shell` gives a prompt where you type commands one after another, without the program name:
+
+```
+» test floor --without space-age
+» server
+» server rcon "rcon.print(game.tick)"
+» help server
+» exit
+```
+
+Everything works as on the command line. Text in double or single quotes stays one argument, so a Lua string can use the other kind of quote. A failing command prints its error and the shell keeps going. `exit`, `quit` or Ctrl+D leaves it.
+
+In the shell, `server` runs in the background, with its output in `server.log` in the working folder, so you can keep typing `server rcon` and `server stop`. A server never outlives the shell: when the shell ends, it asks the server to quit and kills it if it has not quit after 15 seconds. Ctrl+C ends the shell and the server at once. While a server is running, commands that rebuild the mods folder, like `test`, refuse to run until it is stopped.
+
 ## Using it from a mod's Makefile
 
-With factorio-headless as the `.factorio-headless` submodule, one target passes any command on to it, through the submodule's own `make run`:
+With factorio-headless as the `.factorio-headless` submodule, one target opens the shell, through the submodule's own `make run`:
 
 ```make
 .PHONY: headless
 
-headless: ##@test Run factorio-headless, pass the command with args="test floor"
-	$(MAKE) -C .factorio-headless run args="$(args)"
+headless: ##@test Open the factorio-headless shell
+	$(MAKE) -C .factorio-headless run args=shell
 ```
 
-```sh
-make headless args="test"
-make headless args="test floor --without space-age"
-make headless args="server"
-```
+`make headless` then gives the prompt. It compiles from source when it starts, so there is nothing to build first and an updated submodule is picked up right away. Go caches the build, so only the first start is slow.
 
-This compiles and runs it from source, so there is nothing to build first, and an updated submodule is picked up right away. Go caches the build, so only the first run is slow.
-
-It runs from inside the submodule, like `go run -C` above: relative paths in `args` are read from the submodule's folder, while the mod is still found from there and paths in `.env` work as usual. factorio-headless reads the `.env` itself, so the Makefile does not have to pass the settings on.
+It runs from inside the submodule, like `go run -C` above: relative paths you type are read from the submodule's folder, while the mod is still found from there and paths in `.env` work as usual. factorio-headless reads the `.env` itself, so the Makefile does not have to pass the settings on.
 
 ## Development
 
