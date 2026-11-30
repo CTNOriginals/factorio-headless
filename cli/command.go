@@ -2,6 +2,7 @@ package cli
 
 import (
 	"flag"
+	"slices"
 	"strings"
 )
 
@@ -13,6 +14,8 @@ type FnExecute func(args []string) int
 // SCommand is one command of the program, like test or server.
 type SCommand struct {
 	Name string
+	// Order places the command in the help, lower first
+	Order int
 	// Arguments are shown after the name in the usage, like "[file...]"
 	Arguments   string
 	Summary     string
@@ -33,6 +36,7 @@ var List TList
 
 func Register(command *SCommand) {
 	List = append(List, command)
+	slices.SortStableFunc(List, func(a *SCommand, b *SCommand) int { return a.Order - b.Order })
 }
 
 func (this TList) Find(name string) *SCommand {

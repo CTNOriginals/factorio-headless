@@ -11,6 +11,7 @@ import (
 
 var smokeDef = cli.SCommand{
 	Name:    "smoke",
+	Order:   2,
 	Summary: "Load the mod's scenario and run it for a while, which passes when nothing breaks",
 	Description: []string{
 		"This needs no test files: it catches errors while loading the mods and the scenario, and in the first ticks.",

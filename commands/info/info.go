@@ -16,6 +16,7 @@ var log = clog.New("info")
 
 var def = cli.SCommand{
 	Name:    "info",
+	Order:   7,
 	Summary: "Show the project, Factorio install and folders that the other commands would use",
 	Description: []string{
 		"Use it to check a setup: it reports what is missing without starting Factorio.",

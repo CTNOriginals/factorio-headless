@@ -67,6 +67,7 @@ func firstSet(values ...int) int {
 
 var def = cli.SCommand{
 	Name:      "test",
+	Order:     1,
 	Arguments: "[test...]",
 	Summary:   "Run test files of the mod, each in a new game of its scenario",
 	Description: []string{
