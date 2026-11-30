@@ -7,7 +7,7 @@ import (
 )
 
 // colored is false when the output is not a terminal or NO_COLOR is set, see https://no-color.org
-var colored = isTerminal(os.Stdout) && os.Getenv("NO_COLOR") == ""
+var colored = isTerminal(os.Stdout) && isTerminal(os.Stderr) && os.Getenv("NO_COLOR") == ""
 
 func isTerminal(file *os.File) bool {
 	var info, err = file.Stat()

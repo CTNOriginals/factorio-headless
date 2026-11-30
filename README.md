@@ -122,10 +122,10 @@ Each test gets a new game. The result of every test is printed, and the full out
 ## Server
 
 ```sh
-factorio-headless server                              # blocks, quit with stop or Ctrl+C
-factorio-headless rcon "rcon.print(game.tick)"        # in another terminal
-factorio-headless rcon --raw /players
-factorio-headless stop
+factorio-headless server                                    # blocks, quit with server stop or Ctrl+C
+factorio-headless server rcon "rcon.print(game.tick)"  # in another terminal
+factorio-headless server rcon --raw /players
+factorio-headless server stop
 ```
 
 The server listens on `127.0.0.1` only, on port 34297 and RCON port 27115 (`--port`, `--rcon-port`). `--save` loads a save instead of the scenario. The RCON password is new for every server and kept in the working folder.
@@ -147,12 +147,14 @@ It never overwrites a file, and it refuses a save whose `control.lua` does not m
 | `test`    | Run test files, each in a new game of the scenario                   |
 | `smoke`   | Run the scenario for a while, which passes when nothing breaks       |
 | `server`  | Start a local server with RCON                                       |
-| `rcon`    | Run Lua on the running server                                        |
-| `stop`    | Quit the running server                                              |
+| `server rcon` | Run Lua on the running server                                  |
+| `server stop` | Quit the running server                                        |
 | `upgrade` | Write a copy of a save with the scripts of the mod's scenario        |
 | `info`    | Show the project, install and folders the other commands would use   |
 
-`factorio-headless help <command>` shows the flags of a command. `--verbose` prints all of Factorio's output.
+Put `help` after a command for its description, subcommands and flags, like `factorio-headless server help`. `--help` works anywhere, and `factorio-headless help server rcon` works too. `--verbose` prints all of Factorio's output.
+
+Results (test results, rcon answers, `info`, help) go to stdout, everything else (progress, errors, debug output) to stderr, so `factorio-headless server rcon "..." > answer.txt` only captures the answer.
 
 ## Using it from a mod's Makefile
 

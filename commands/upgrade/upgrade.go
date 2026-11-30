@@ -2,6 +2,7 @@ package cmdupgrade
 
 import (
 	"flag"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,12 +22,12 @@ type SOptions struct {
 
 var options SOptions
 
-var def = cli.SCommand{
+var Upgrade = cli.Definition{
 	Name:      "upgrade",
-	Order:     6,
 	Arguments: "<save.zip> <upgraded.zip>",
-	Summary:   "Write a copy of a save with the scripts and locale of the mod's scenario",
 	Description: []string{
+		"Write a copy of a save with the scripts and locale of the mod's scenario",
+		"",
 		"A save keeps its own copy of the scripts of the scenario it was started from, so a save from an older",
 		"version of the mod still runs the old scripts. The copy gets the scenario's current .lua and locale files,",
 		"everything else is left as it was. The original save is not changed and no file is overwritten.",
@@ -39,10 +40,6 @@ var def = cli.SCommand{
 		flags.BoolVar(&options.Force, "force", false, "also upgrade a save whose control.lua does not mention the mod")
 	},
 	Execute: execute,
-}
-
-func init() {
-	cli.Register(&def)
 }
 
 func execute(args []string) int {
@@ -65,7 +62,7 @@ func execute(args []string) int {
 		ModName:  mod.Name(),
 		Force:    options.Force,
 	}))
-	clog.Messagef("Wrote %s with the scripts of %s, %s is unchanged", args[1], scenario, args[0])
+	fmt.Printf("Wrote %s with the scripts of %s, %s is unchanged\n", args[1], scenario, args[0])
 
 	return cli.ExitOk
 }

@@ -1,4 +1,7 @@
 // Package cli runs the commands of the program, prints their help and parses their flags.
+//
+// The words before the flags and arguments name a command and its subcommands. "help" after those words prints the
+// help of that command, and --help or -h works anywhere.
 package cli
 
 import (
@@ -17,6 +20,9 @@ var clog = logging.New("cli")
 // Program is the name the program is called by in the help.
 const Program = "factorio-headless"
 
+// About is shown at the top of the help.
+var About = ""
+
 // Version is filled in by main from the build.
 var Version = "dev"
 
@@ -26,46 +32,73 @@ const (
 	ExitUsage = 2
 )
 
-// Run runs the command named by the first argument and returns the exit code.
-func Run(arguments []string) int {
-	if len(arguments) == 0 {
-		fmt.Fprint(os.Stderr, Help())
-		return ExitUsage
+// Run runs the command that the arguments name, from the commands in the order of the help, and returns the exit code.
+func Run(arguments []string, commands ...*Definition) int {
+	var root = &Definition{Name: Program, Description: []string{About}, Options: commands}
+	root.Options = append(root.Options, helpDefinition(root), versionDefinition())
+
+	// The words that name commands are taken off the front until one is not a subcommand
+	var definition = root
+	var path []string
+	for len(arguments) > 0 {
+		var next = definition.Options.GetDefinitionByName(arguments[0])
+		if next == nil {
+			break
+		}
+		definition = next
+		path = append(path, arguments[0])
+		arguments = arguments[1:]
 	}
 
-	var name = arguments[0]
-	switch name {
-	case "help", "-h", "--help":
-		return runHelp(arguments[1:])
-	case "version", "--version":
-		fmt.Println(Program + " " + Version)
+	if definition == root && len(arguments) > 0 && arguments[0] == "--version" {
+		arguments[0] = "version"
+		return Run(arguments, commands...)
+	}
+	if definition == root {
+		if len(arguments) > 0 && !isHelpFlag(arguments[0]) {
+			clog.Errorf("unknown command %q, run %s help to see the commands", arguments[0], Program)
+			return ExitUsage
+		}
+		fmt.Print(rootHelp(root))
+		if len(arguments) == 0 {
+			return ExitUsage
+		}
 		return ExitOk
 	}
 
-	var command = List.Find(name)
-	if command == nil {
-		clog.Errorf("unknown command %q, run %s help to see the commands", name, Program)
+	// NOTE: "help" only counts right after the command words, so it can still be the value of an argument
+	if len(arguments) > 0 && arguments[0] == "help" && definition.Name != "help" {
+		fmt.Print(definition.Help(path))
+		return ExitOk
+	}
+
+	if definition.Execute == nil {
+		fmt.Fprint(os.Stderr, definition.Help(path))
 		return ExitUsage
 	}
 
-	var args, err = parse(command, arguments[1:])
+	var args, err = parse(definition, arguments)
 	if errors.Is(err, flag.ErrHelp) {
-		fmt.Print(command.Help())
+		fmt.Print(definition.Help(path))
 		return ExitOk
 	}
 	if err != nil {
 		clog.Error(err.Error())
-		fmt.Fprintf(os.Stderr, "usage: %s\n", command.Usage())
+		fmt.Fprintf(os.Stderr, "usage: %s\n", definition.usage(path))
 		return ExitUsage
 	}
 
-	return command.Execute(args)
+	return definition.Execute(args)
+}
+
+func isHelpFlag(argument string) bool {
+	return argument == "--help" || argument == "-h" || argument == "-help"
 }
 
 // parse reads the flags of the command and returns the other arguments, which may be mixed with the flags.
 // Everything after "--" is an argument.
-func parse(command *SCommand, arguments []string) ([]string, error) {
-	var flags = command.flagSet()
+func parse(definition *Definition, arguments []string) ([]string, error) {
+	var flags = definition.flagSet()
 	var args []string
 
 	var afterFlags []string
@@ -89,8 +122,8 @@ func parse(command *SCommand, arguments []string) ([]string, error) {
 	}
 	args = append(args, afterFlags...)
 
-	if len(args) < command.MinArgs || (command.MaxArgs >= 0 && len(args) > command.MaxArgs) {
-		return nil, fmt.Errorf("%s takes %s", command.Name, argumentCount(command.MinArgs, command.MaxArgs))
+	if len(args) < definition.MinArgs || (definition.MaxArgs >= 0 && len(args) > definition.MaxArgs) {
+		return nil, fmt.Errorf("%s takes %s", definition.Name, argumentCount(definition.MinArgs, definition.MaxArgs))
 	}
 
 	return args, nil
@@ -109,81 +142,55 @@ func argumentCount(min int, max int) string {
 	return fmt.Sprintf("%d to %d arguments", min, max)
 }
 
-func runHelp(arguments []string) int {
-	if len(arguments) == 0 {
-		fmt.Print(Help())
-		return ExitOk
-	}
-
-	var command = List.Find(arguments[0])
-	if command == nil {
-		clog.Errorf("unknown command %q", arguments[0])
-		return ExitUsage
-	}
-
-	fmt.Print(command.Help())
-	return ExitOk
-}
-
-// Help lists every command with its summary.
-func Help() string {
-	var width = len("version")
-	for _, command := range List {
-		width = max(width, len(command.Name))
-	}
-
+// rootHelp lists the commands with the first line of their description.
+func rootHelp(root *Definition) string {
 	var builder strings.Builder
-	fmt.Fprintf(&builder, "%s runs Factorio mods headless: automated tests, and a local server to talk to over RCON.\n\n", Program)
-	fmt.Fprintf(&builder, "usage: %s <command> [flags] [arguments]\n\ncommands:\n", Program)
-	for _, command := range List {
-		fmt.Fprintf(&builder, "  %-*s  %s\n", width, command.Name, command.Summary)
+	if About != "" {
+		builder.WriteString(About)
+		builder.WriteString("\n\n")
 	}
-	fmt.Fprintf(&builder, "  %-*s  %s\n", width, "help", "Show the help of a command")
-	fmt.Fprintf(&builder, "  %-*s  %s\n", width, "version", "Print the version")
-	fmt.Fprintf(&builder, "\nRun %s help <command> for its flags.\n", Program)
+	fmt.Fprintf(&builder, "usage: %s <command> [flags] [arguments]\n\n", Program)
+	builder.WriteString(FormatTree(STreeNode{Title: "commands", Children: root.Options.nodes(false)}))
+	fmt.Fprintf(&builder, "\nPut help after a command for its description and flags, like: %s test help\n", Program)
 
 	return builder.String()
 }
 
-// Help shows the usage, description and flags of the command.
-func (this SCommand) Help() string {
-	var builder strings.Builder
-	builder.WriteString("usage: ")
-	builder.WriteString(this.Usage())
-	builder.WriteString("\n\n")
-	builder.WriteString(this.Summary)
-	builder.WriteRune('\n')
+// helpDefinition is the help command, which prints the help of the commands named after it.
+func helpDefinition(root *Definition) *Definition {
+	return &Definition{
+		Name:        "help",
+		Description: []string{"Show the help of a command, like: " + Program + " help test"},
+		Arguments:   "[command...]",
+		MaxArgs:     -1,
+		Execute: func(args []string) int {
+			var definition = root
+			for _, name := range args {
+				definition = definition.Options.GetDefinitionByName(name)
+				if definition == nil {
+					clog.Errorf("unknown command %q", strings.Join(args, " "))
+					return ExitUsage
+				}
+			}
 
-	if len(this.Description) > 0 {
-		builder.WriteRune('\n')
-		for _, line := range this.Description {
-			builder.WriteString(line)
-			builder.WriteRune('\n')
-		}
+			if definition == root {
+				fmt.Print(rootHelp(root))
+			} else {
+				fmt.Print(definition.Help(args))
+			}
+			return ExitOk
+		},
 	}
+}
 
-	var flags = this.flagSet()
-	var lines [][2]string
-	var width = 0
-	flags.VisitAll(func(entry *flag.Flag) {
-		var valueName, usage = flag.UnquoteUsage(entry)
-		var name = "--" + entry.Name
-		if valueName != "" {
-			name += " " + valueName
-		}
-		if entry.DefValue != "" && entry.DefValue != "false" && entry.DefValue != "0" {
-			usage += " (default " + entry.DefValue + ")"
-		}
-		width = max(width, len(name))
-		lines = append(lines, [2]string{name, usage})
-	})
-
-	if len(lines) > 0 {
-		builder.WriteString("\nflags:\n")
-		for _, line := range lines {
-			fmt.Fprintf(&builder, "  %-*s  %s\n", width, line[0], line[1])
-		}
+func versionDefinition() *Definition {
+	return &Definition{
+		Name:        "version",
+		Description: []string{"Print the version"},
+		MaxArgs:     0,
+		Execute: func(args []string) int {
+			fmt.Println(Program + " " + Version)
+			return ExitOk
+		},
 	}
-
-	return builder.String()
 }

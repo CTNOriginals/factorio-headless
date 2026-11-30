@@ -1,9 +1,8 @@
-// Package logging sets up clogger for the program: plain messages for what the user reads, debug messages only
+// Package logging sets up clogger for the program. Logs go to stderr, so stdout only holds results. Debug messages only
 // with --verbose, and colors only when the output is a terminal.
 package logging
 
 import (
-	"log"
 	"os"
 
 	"codeberg.org/CTNOriginals/clogger"
@@ -28,11 +27,6 @@ var base = clogger.Default.Clone(clogger.SClog{
 })
 
 var errors = New("factorio-headless")
-
-func init() {
-	// NOTE: clogger writes through the standard logger, which goes to stderr by default
-	log.SetOutput(os.Stdout)
-}
 
 // New returns the logger of a package.
 func New(name string) clogger.SClog {

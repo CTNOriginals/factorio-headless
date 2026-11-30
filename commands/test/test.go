@@ -65,12 +65,12 @@ func firstSet(values ...int) int {
 	return 0
 }
 
-var def = cli.SCommand{
+var Test = cli.Definition{
 	Name:      "test",
-	Order:     1,
 	Arguments: "[test...]",
-	Summary:   "Run test files of the mod, each in a new game of its scenario",
 	Description: []string{
+		"Run test files of the mod, each in a new game of its scenario",
+		"",
 		"A test is a .lua file, a folder of them, or the name of a file in the tests folder of " + project.ConfigFile + ".",
 		"Without tests, all of the tests folder is run. Files that start with _ are not tests, they can hold shared code.",
 		"",
@@ -84,10 +84,6 @@ var def = cli.SCommand{
 		RunFlags(flags, "the `ticks` a test has to finish in")
 	},
 	Execute: execute,
-}
-
-func init() {
-	cli.Register(&def)
 }
 
 func execute(args []string) int {
@@ -111,32 +107,33 @@ func execute(args []string) int {
 		}
 	}
 
-	clog.Message("")
+	fmt.Println()
 	if len(failed) > 0 {
-		clog.Messagef("%s: %d of %d failed (%s)", logging.Red("FAILED"), len(failed), len(tests), strings.Join(failed, ", "))
+		fmt.Printf("%s: %d of %d failed (%s)\n", logging.Red("FAILED"), len(failed), len(tests), strings.Join(failed, ", "))
 		return cli.ExitFail
 	}
 
-	clog.Messagef("%s: all %d passed", logging.Green("PASSED"), len(tests))
+	fmt.Printf("%s: all %d passed\n", logging.Green("PASSED"), len(tests))
 	return cli.ExitOk
 }
 
+// report prints the result of a test to stdout.
 func report(result runner.SResult) {
 	var duration = result.Duration.Round(100 * time.Millisecond)
 	if result.Passed {
-		clog.Messagef("%s %s %s", logging.Green("PASS"), result.Name, logging.Dim(duration.String()))
+		fmt.Printf("%s %s %s\n", logging.Green("PASS"), result.Name, logging.Dim(duration.String()))
 		return
 	}
 
-	clog.Messagef("%s %s %s", logging.Red("FAIL"), result.Name, logging.Dim(duration.String()))
-	clog.Messagef("     %s", result.Message)
+	fmt.Printf("%s %s %s\n", logging.Red("FAIL"), result.Name, logging.Dim(duration.String()))
+	fmt.Printf("     %s\n", result.Message)
 	if !logging.Verbose {
 		for _, line := range result.Problems() {
-			clog.Messagef("     %s", logging.Dim(strings.TrimSpace(line)))
+			fmt.Printf("     %s\n", logging.Dim(strings.TrimSpace(line)))
 		}
 	}
 	if result.OutputFile != "" {
-		clog.Messagef("     output: %s", result.OutputFile)
+		fmt.Printf("     output: %s\n", result.OutputFile)
 	}
 }
 

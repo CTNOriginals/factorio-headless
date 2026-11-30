@@ -12,14 +12,14 @@ import (
 
 var raw bool
 
-var rconDef = cli.SCommand{
+var Rcon = cli.Definition{
 	Name:      "rcon",
-	Order:     4,
 	Arguments: "<lua>",
-	Summary:   "Run Lua on the running server and print what it answers",
 	Description: []string{
+		"Run Lua on the running server and print what it answers",
+		"",
 		"The Lua runs as a /silent-command, so it prints its answer with rcon.print, like:",
-		"  " + cli.Program + " rcon \"rcon.print(game.tick)\"",
+		"  " + cli.Program + " server rcon \"rcon.print(game.tick)\"",
 		"With --raw the argument is sent as a console command as it is, like /help or /players.",
 	},
 	MinArgs: 1,
@@ -32,21 +32,15 @@ var rconDef = cli.SCommand{
 	Execute: executeRcon,
 }
 
-var stopDef = cli.SCommand{
-	Name:    "stop",
-	Order:   5,
-	Summary: "Quit the running server",
-	MaxArgs: 0,
+var Stop = cli.Definition{
+	Name:        "stop",
+	Description: []string{"Quit the running server"},
+	MaxArgs:     0,
 	Flags: func(flags *flag.FlagSet) {
 		flags.StringVar(&settings.Options.Project, "project", "", "the mod `folder` whose server to stop")
 		flags.StringVar(&settings.Options.Data, "data", "", "the working `folder` of that server")
 	},
 	Execute: executeStop,
-}
-
-func init() {
-	cli.Register(&rconDef)
-	cli.Register(&stopDef)
 }
 
 func executeRcon(args []string) int {
@@ -89,7 +83,7 @@ func executeStop(args []string) int {
 	defer client.Close()
 
 	logging.Check(client.Send("/quit"))
-	clog.Message("Asked the server to quit")
+	fmt.Println("Asked the server to quit")
 
 	return cli.ExitOk
 }

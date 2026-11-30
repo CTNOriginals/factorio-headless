@@ -14,20 +14,16 @@ import (
 
 var clog = logging.New("info")
 
-var def = cli.SCommand{
-	Name:    "info",
-	Order:   7,
-	Summary: "Show the project, Factorio install and folders that the other commands would use",
+var Info = cli.Definition{
+	Name: "info",
 	Description: []string{
+		"Show the project, Factorio install and folders that the other commands would use",
+		"",
 		"Use it to check a setup: it reports what is missing without starting Factorio.",
 	},
 	MaxArgs: 0,
 	Flags:   settings.Flags,
 	Execute: execute,
-}
-
-func init() {
-	cli.Register(&def)
 }
 
 func execute(args []string) int {

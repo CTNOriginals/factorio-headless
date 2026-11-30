@@ -30,13 +30,13 @@ type SOptions struct {
 
 var options SOptions
 
-var def = cli.SCommand{
-	Name:    "server",
-	Order:   3,
-	Summary: "Start a local server on the mod's scenario or a save, with RCON, until it is stopped",
+var Server = cli.Definition{
+	Name: "server",
 	Description: []string{
+		"Start a local server on the mod's scenario or a save, with RCON, until it is stopped",
+		"",
 		"The server only listens on 127.0.0.1, is not listed anywhere and does not pause without players.",
-		"Talk to it with the rcon command and quit it with stop or Ctrl+C.",
+		"Talk to it with server rcon and quit it with server stop or Ctrl+C.",
 	},
 	MaxArgs: 0,
 	Flags: func(flags *flag.FlagSet) {
@@ -48,11 +48,8 @@ var def = cli.SCommand{
 		flags.IntVar(&options.Port, "port", 34297, "the game `port`")
 		flags.IntVar(&options.RconPort, "rcon-port", 27115, "the RCON `port`")
 	},
+	Options: cli.TList{&Rcon, &Stop},
 	Execute: execute,
-}
-
-func init() {
-	cli.Register(&def)
 }
 
 func execute(args []string) int {

@@ -6,9 +6,9 @@ Place code by what it needs to know.
 
 | Package       | Holds                                                                                      |
 |:--------------|:-------------------------------------------------------------------------------------------|
-| `main`        | The entry point. `init.go` imports the command packages                                    |
+| `main`        | The entry point. It passes the commands to `cli.Run`, in the order of the help              |
 | `cli`         | Commands, their flags and help. Knows nothing of Factorio                                  |
-| `commands/*`  | One package per group of commands. Each registers itself with `cli.Register` in its `init` |
+| `commands/*`  | One package per group of commands. Each exports its `cli.Definition`s, subcommands go in `Options` |
 | `settings`    | Works out the project, install, mods source and working folder from flags, env and `.env`  |
 | `project`     | The mod in its working tree, and `factorio-headless.json`                                  |
 | `factorio`    | A Factorio install: its executable, data folder and version. Only read from                |
@@ -30,7 +30,7 @@ Only modules by CTNOriginals are used, like clogger and colorizer. Use one of th
 
 ## Logging
 
-Every package that logs makes its own logger: `var clog = logging.New("packagename")`. What the user reads goes through `Message`, details through `Debug`, which only shows with `--verbose`.
+Every package that logs makes its own logger: `var clog = logging.New("packagename")`. What the user reads goes through `Message`, details through `Debug`, which only shows with `--verbose`. Logs go to stderr. Results go to stdout with `fmt`, so they can be piped.
 
 ## Errors
 

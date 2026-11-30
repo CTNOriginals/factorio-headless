@@ -2,6 +2,7 @@ package cmdtest
 
 import (
 	"flag"
+	"fmt"
 
 	"factorio-headless/cli"
 	"factorio-headless/logging"
@@ -9,11 +10,11 @@ import (
 	"factorio-headless/settings"
 )
 
-var smokeDef = cli.SCommand{
-	Name:    "smoke",
-	Order:   2,
-	Summary: "Load the mod's scenario and run it for a while, which passes when nothing breaks",
+var Smoke = cli.Definition{
+	Name: "smoke",
 	Description: []string{
+		"Load the mod's scenario and run it for a while, which passes when nothing breaks",
+		"",
 		"This needs no test files: it catches errors while loading the mods and the scenario, and in the first ticks.",
 	},
 	MaxArgs: 0,
@@ -21,10 +22,6 @@ var smokeDef = cli.SCommand{
 		RunFlags(flags, "the `ticks` to run")
 	},
 	Execute: executeSmoke,
-}
-
-func init() {
-	cli.Register(&smokeDef)
 }
 
 func executeSmoke(args []string) int {
@@ -41,6 +38,6 @@ func executeSmoke(args []string) int {
 	if !result.Passed {
 		return cli.ExitFail
 	}
-	clog.Message(logging.Green("PASSED"))
+	fmt.Println(logging.Green("PASSED"))
 	return cli.ExitOk
 }
