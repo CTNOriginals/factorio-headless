@@ -227,20 +227,10 @@ func copyProject(mod project.SProject, mods string) error {
 // requiredDependencies returns the names of the mods a mod cannot run without.
 func requiredDependencies(info modinfo.SInfo) []string {
 	var names []string
-	for _, dependency := range info.Dependencies {
-		var fields = strings.Fields(dependency)
-		if len(fields) == 0 {
-			continue
-		}
-
-		switch fields[0] {
-		case "?", "(?)", "!":
-			continue
-		case "~":
-			fields = fields[1:]
-		}
-		if len(fields) > 0 {
-			names = append(names, fields[0])
+	for _, text := range info.Dependencies {
+		var dependency = modinfo.ParseDependency(text)
+		if dependency.Required() && dependency.Name != "" {
+			names = append(names, dependency.Name)
 		}
 	}
 
