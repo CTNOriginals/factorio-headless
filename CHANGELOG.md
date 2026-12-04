@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A mod with a recommended dependency (`+ some-mod`) failed every run with
+  "these mods are enabled but not installed: +". Dependencies are now read
+  with every prefix, also without a space after it, and with mod names that
+  contain spaces.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added
